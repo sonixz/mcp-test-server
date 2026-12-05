@@ -1,0 +1,147 @@
+{
+  "schemaVersion": "loop0.report/1",
+  "projectId": "mcp-test-server",
+  "loopId": "loop-001",
+  "summary": "MCP Test Server bootstrapped: a local MCP server on the official Python SDK (mcp==2.3.0) serving Streamable HTTP on 127.0.0.1 only, with four read-only tools (ping, echo, status, diagnostics), a real MCP smoke test on both protocol eras, 44 passing tests, ruff and mypy strict clean, hashed dependency locks, CI on Linux and Windows with gitleaks, and docs including the MCP Tunnel Manager -> OpenAI tunnel -> ChatGPT how-to marked NOT YET E2E VALIDATED. Code commit fd45324 pushed to origin/main. Not run: the ChatGPT end-to-end path (needs the owner's OpenAI account), a local Windows run, the MCP Inspector. CI run 47531179060 on fd45324: success (ubuntu and windows, Python 3.12 and 3.13, plus gitleaks).",
+  "delivered": [
+    "Package mcp_test_server: Streamable HTTP at http://127.0.0.1:8711/mcp, stateless, JSON answers; 2025 initialize clients and 2026-07-28 clients both served; bind fixed to 127.0.0.1 with no --host option; port via --port or MCP_TEST_SERVER_PORT; exit 2 when the port is taken.",
+    "Tools ping (call_id, UTC timestamp, optional correlation_id), echo (up to 1000 characters), status (version, ready, uptime), diagnostics (request_id and application facts only, explicitly not tunnel health); all readOnlyHint true, openWorldHint false; no environment, headers, client address, keys or tokens returned or logged; echo text never logged.",
+    "mcp-test-server smoke: the official MCP client on legacy and modern protocol, PASS/FAIL lines and RESULT ok, exit 0/1.",
+    "GET /mcp answers 405 with Allow: POST (instead of an endless empty SSE stream); /healthz is liveness only and documented as not an MCP test.",
+    "One log line per tool call with its ids, so a ChatGPT answer can be matched with the local log by correlation id.",
+    "Tests: unit (in-process client: tools, schemas, annotations, limits, no environment leak, no outbound imports) and integration (CLI subprocess over Streamable HTTP: both eras, smoke, Host 421, Origin 403, GET 405, no session id, not reachable on a non-loopback address).",
+    "README (quickstart Linux/WSL/Windows, smoke test, what is not an MCP test, E2E path NOT YET E2E VALIDATED), docs/E2E-CHATGPT.md, docs/FOR-MCP-TUNNEL-MANAGER.md, docs/ARCHITECTURE.md, DECISIONS.md, SECURITY.md, CONTRIBUTING.md, CLAUDE.md, STATUS.md, BACKLOG.md, LICENSE (MIT), .gitignore, .env.example, scripts/run.sh and scripts/run.ps1.",
+    "CI .github/workflows/ci.yml (ubuntu + windows, Python 3.12 and 3.13: ruff format, ruff check, mypy --strict, pytest; gitleaks job), actions pinned by commit SHA; Dependabot weekly for pip and actions.",
+    "loop0 files: LOOP.md, loops/001-mission.md, loops/001-report.json, devlog/index.html, devlog/loop-001.html."
+  ],
+  "changedFiles": [
+    ".env.example",
+    ".github/dependabot.yml",
+    ".github/workflows/ci.yml",
+    ".gitignore",
+    "BACKLOG.md",
+    "CLAUDE.md",
+    "CONTRIBUTING.md",
+    "DECISIONS.md",
+    "LICENSE",
+    "LOOP.md",
+    "README.md",
+    "SECURITY.md",
+    "STATUS.md",
+    "devlog/index.html",
+    "devlog/loop-001.html",
+    "docs/ARCHITECTURE.md",
+    "docs/E2E-CHATGPT.md",
+    "docs/FOR-MCP-TUNNEL-MANAGER.md",
+    "loops/001-mission.md",
+    "loops/001-report.json",
+    "pyproject.toml",
+    "requirements-dev.txt",
+    "requirements.txt",
+    "scripts/run.ps1",
+    "scripts/run.sh",
+    "src/mcp_test_server/__init__.py",
+    "src/mcp_test_server/__main__.py",
+    "src/mcp_test_server/cli.py",
+    "src/mcp_test_server/server.py",
+    "src/mcp_test_server/smoke.py",
+    "tests/test_cli.py",
+    "tests/test_integration.py",
+    "tests/test_tools.py"
+  ],
+  "decisions": [
+    "License: MIT (confirmed) — Owner's mandate.",
+    "Bind: Fixed to 127.0.0.1, no --host option (confirmed) — Owner: bind strictly 127.0.0.1.",
+    "SDK: Official Python SDK pinned to mcp==2.3.0; whole tree locked with hashes (assumed) — Pinning is the owner's requirement; 2.3.0 is the current release and serves both protocol eras.",
+    "Transport mode: Stateless Streamable HTTP with JSON answers (assumed) — Nothing to lose on restart; answers the initialize probe tunnel-client sends (MCP Tunnel Manager research).",
+    "Default port: 8711, --port or MCP_TEST_SERVER_PORT (assumed) — Avoids common development ports and tunnel-client's default health port 8080.",
+    "GET /mcp: 405 with Allow: POST (assumed) — Measured: the SDK's stateless mode otherwise opens an endless empty SSE stream, which looks like a hang and like a test.",
+    "Liveness route: /healthz, documented as not an MCP test (assumed) — Cheap listener check for tunnel tooling; MCP checks stay explicit.",
+    "Correlation: ping takes an optional correlation_id; one log line per call with ids (assumed) — Owner asked for a correlation id to match ChatGPT with the server.",
+    "Tunnel connection: tunnel-client --mcp.server-url http://127.0.0.1:8711/mcp (HTTP), no stdio mode (proposed) — Owner asked for Streamable HTTP; not validated end to end.",
+    "Mission file: Saved with two privacy edits (local ports and private project names generalised) and the LOOP.md/report templates referenced instead of repeated (assumed) — Public repository: no information about the owner's private environment."
+  ],
+  "tests": [
+    {
+      "command": ".venv/bin/pytest",
+      "result": "passed",
+      "notes": "44 passed in 8.63s (WSL2 Linux, Python 3.12.3), unit + integration, run just before commit fd45324."
+    },
+    {
+      "command": ".venv/bin/ruff format --check . && .venv/bin/ruff check .",
+      "result": "passed",
+      "notes": "20 files already formatted; All checks passed!"
+    },
+    {
+      "command": ".venv/bin/mypy --strict src",
+      "result": "passed",
+      "notes": "Success: no issues found in 5 source files."
+    },
+    {
+      "command": "fresh copy: python3 -m venv .venv; pip install --require-hashes -r requirements.txt; pip install --no-deps -e .; mcp-test-server; mcp-test-server smoke",
+      "result": "passed",
+      "notes": "Exactly as in the README: 10 PASS lines, RESULT ok, exit 0 (legacy protocol 2025-11-25, modern 2026-07-28). Transcript in devlog/loop-001.html."
+    },
+    {
+      "command": "second mcp-test-server on the same port",
+      "result": "passed",
+      "notes": "'127.0.0.1:8711 is already in use', exit 2."
+    },
+    {
+      "command": "curl GET /mcp, POST with Host evil.example, POST with Origin http://evil.example, POST /",
+      "result": "passed",
+      "notes": "405, 421, 403, 404; ss -ltn shows only 127.0.0.1:8711."
+    },
+    {
+      "command": "scripts/run.sh smoke --mode legacy",
+      "result": "passed",
+      "notes": "RESULT ok."
+    },
+    {
+      "command": "secret and personal-data scan of the staged tree (grep for key patterns, personal paths, emails, tunnel ids, PIDs, IPs)",
+      "result": "passed",
+      "notes": "No match; local port numbers and private project names generalised; commit author is a GitHub noreply address. gitleaks not installed locally: it runs in CI."
+    },
+    {
+      "command": "GitHub Actions ci (push of fd45324)",
+      "result": "passed",
+      "notes": "Run 47531179060, conclusion success, seen with gh run view: test (ubuntu-latest, py3.12), (ubuntu-latest, py3.13), (windows-latest, py3.12), (windows-latest, py3.13) and secrets (gitleaks) all success. Annotation: gitleaks-action v2.3.9 targets Node.js 20 (deprecated, forced to Node 24)."
+    },
+    {
+      "command": "scripts\\run.ps1 and smoke on Windows",
+      "result": "not_run",
+      "notes": "No local Windows run in this session; the CI matrix ran the tests on windows-latest (passed), but scripts\\run.ps1 itself was not run."
+    },
+    {
+      "command": "MCP Inspector CLI on both eras",
+      "result": "not_run",
+      "notes": "Backlog item 3."
+    },
+    {
+      "command": "MCP Tunnel Manager -> OpenAI tunnel -> ChatGPT (docs/E2E-CHATGPT.md)",
+      "result": "not_run",
+      "notes": "Needs the owner's OpenAI account and keys; NOT YET E2E VALIDATED. No live tunnel was touched."
+    }
+  ],
+  "blockers": [
+    "End-to-end ChatGPT validation needs the owner's OpenAI account, a tunnel and a restricted key, created by the owner when required."
+  ],
+  "remainingWork": [
+    "Run docs/E2E-CHATGPT.md with the owner, record a devlog entry with screenshots S1-S7, then lift the NOT YET E2E VALIDATED banner.",
+    "Run scripts\\run.ps1 and smoke on the owner's Windows machine.",
+    "Check with the MCP Inspector on both protocol eras."
+  ],
+  "recommendedNextSteps": [
+    "Owner reviews Loop 001 and confirms or revises the assumed decisions (port 8711, stateless JSON, GET 405, /healthz, correlation_id).",
+    "Loop 002: the E2E run with the owner, through MCP Tunnel Manager, when the owner is ready to create the OpenAI credentials.",
+    "Tell the MCP Tunnel Manager sessions about docs/FOR-MCP-TUNNEL-MANAGER.md so their gates can use this target."
+  ],
+  "reportedAt": "2026-12-05",
+  "submittedBy": "Claude Code (Claude Opus 5.5), session MCP Test Server - Loop 001 Bootstrap",
+  "cost": {
+    "durationSeconds": null,
+    "inputTokens": null,
+    "outputTokens": null,
+    "usd": null
+  }
+}

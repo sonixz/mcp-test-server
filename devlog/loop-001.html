@@ -83,7 +83,8 @@ INFO mcp_test_server tool=echo length=32</pre>
   <tr><td>fresh install + <code>mcp-test-server smoke</code></td><td>passed</td><td>transcript above; also <code>scripts/run.sh smoke</code></td></tr>
   <tr><td>Host / Origin / GET refusals</td><td>passed</td><td>421 / 403 / 405, by curl and by tests</td></tr>
   <tr><td>secret and personal-data scan of the tree</td><td>passed</td><td>before the first commit; see the report</td></tr>
-  <tr><td>Windows (<code>scripts\run.ps1</code>)</td><td>not_run</td><td>covered only by the CI matrix</td></tr>
+  <tr><td>GitHub Actions on <code>fd45324</code></td><td>passed</td><td>run 47531179060: ubuntu + windows × Python 3.12/3.13, and gitleaks</td></tr>
+  <tr><td>Windows (<code>scripts\run.ps1</code>)</td><td>not_run</td><td>tests pass on windows-latest in CI; the script itself was not run</td></tr>
   <tr><td>MCP Inspector</td><td>not_run</td><td>backlog</td></tr>
   <tr><td>Tunnel → ChatGPT end to end</td><td>not_run</td><td>needs the owner's OpenAI account: NOT YET E2E VALIDATED</td></tr>
 </table>
@@ -92,7 +93,7 @@ INFO mcp_test_server tool=echo length=32</pre>
 <ul>
   <li>The end-to-end run with the owner (docs/E2E-CHATGPT.md), then lift the banner.</li>
   <li>Windows check on the owner's machine; MCP Inspector check.</li>
-  <li>CI result: see the report (seen or not verified).</li>
+  <li>gitleaks-action v2.3.9 runs on deprecated Node 20 (CI annotation): watch for a newer pinned release.</li>
 </ul>
 
 <p class="nav">Mission: <code>loops/001-mission.md</code> · Report: <code>loops/001-report.json</code></p>
