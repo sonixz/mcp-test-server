@@ -1,0 +1,48 @@
+[build-system]
+requires = ["hatchling==1.27.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "mcp-test-server"
+version = "0.1.0"
+description = "A tiny local MCP test server (Streamable HTTP on 127.0.0.1): ping, echo, status, diagnostics."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.12"
+authors = [{ name = "MCP Test Server contributors" }]
+classifiers = [
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+]
+# The MCP SDK is pinned to one tested version; requirements.txt pins the whole tree.
+dependencies = ["mcp==2.3.0", "uvicorn==0.55.0", "anyio==4.16.0"]
+
+[project.optional-dependencies]
+dev = ["pytest==9.2.0", "pytest-asyncio==1.5.0", "ruff==0.17.6", "mypy==2.4.1"]
+
+[project.scripts]
+mcp-test-server = "mcp_test_server.cli:main"
+
+[project.urls]
+Source = "https://github.com/sonixz/mcp-test-server"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/mcp_test_server"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+markers = ["integration: starts the real server in a subprocess"]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "RUF"]
+ignore = ["S101"]

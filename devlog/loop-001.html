@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loop 001 — Bootstrap: a tiny local MCP test target · MCP Test Server</title>
+<style>
+:root{--bg:#f7f7f5;--fg:#202421;--muted:#5c645c;--accent:#3a6253;--card:#fff;--line:#dfe3dc}
+@media(prefers-color-scheme:dark){:root{--bg:#151816;--fg:#e8ebe7;--muted:#a3aba3;--accent:#8fc2a8;--card:#1d211e;--line:#2d332e}}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+main{max-width:860px;margin:0 auto;padding:36px 16px 80px}
+h1{font-size:30px;margin:0 0 4px;letter-spacing:-.03em}h2{font-size:20px;margin:36px 0 10px;border-bottom:1px solid var(--line);padding-bottom:6px}
+p.lead{color:var(--muted);margin-top:0}a{color:var(--accent)}blockquote{margin:12px 0;padding:8px 14px;border-left:3px solid var(--accent);background:var(--card)}
+code{font-family:ui-monospace,Menlo,monospace;font-size:14px;background:var(--card);border:1px solid var(--line);border-radius:4px;padding:0 4px}
+pre{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px;overflow-x:auto;font:13px/1.5 ui-monospace,Menlo,monospace}
+table{border-collapse:collapse;width:100%;font-size:14px}td,th{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+.nav{font-size:14px;color:var(--muted)}.warn{border-left-color:#b5762a}
+</style>
+</head>
+<body>
+<main>
+<p class="nav"><a href="index.html">← Devlog</a> · MCP Test Server</p>
+<h1>Loop 001 — Bootstrap: a tiny local MCP test target</h1>
+<p class="lead">2026-12-05 · A local MCP server with four read-only tools on 127.0.0.1, a real MCP smoke test, tests, CI, and a not-yet-validated ChatGPT how-to.</p>
+
+<h2>Why</h2>
+<blockquote>MANDAT INITIAL — LOOP0 001 — MCP Test Server (dépôt public sonixz/mcp-test-server, projet indépendant). OBJECTIF PRODUIT : fournir un MINUSCULE serveur MCP test local, open source MIT, utilisé comme cible de test reproductible pour MCP Tunnel Manager et ChatGPT via les tunnels officiels OpenAI. Ce n'est pas un site éducatif, pas de cloud hébergé, pas de clés requises pour servir localement. […] Le propriétaire souhaite tester ensuite dans ChatGPT et créer les identifiants OpenAI seulement lorsque requis.</blockquote>
+
+<h2>What changed</h2>
+<ul>
+  <li><strong>The server.</strong> <code>mcp-test-server</code> serves MCP over Streamable HTTP at <code>http://127.0.0.1:8711/mcp</code> with the official Python SDK (<code>mcp==2.3.0</code>), statelessly, in JSON. It answers 2025 clients (<code>initialize</code>, as OpenAI's tunnel client sends) and 2026-07-28 clients. The host is fixed; only the port can change.</li>
+  <li><strong>Four tools, all read-only:</strong> <code>ping</code> (fresh id, timestamp, optional correlation id), <code>echo</code>, <code>status</code>, <code>diagnostics</code> (request id and application facts only — never env, headers, client address, keys or tokens; it says plainly it is not tunnel health).</li>
+  <li><strong>A real smoke test:</strong> <code>mcp-test-server smoke</code> uses the official MCP client on both protocol eras and prints PASS/FAIL lines and <code>RESULT ok</code>.</li>
+  <li><strong>No false tests:</strong> <code>GET /mcp</code> now answers 405 (it used to open an empty stream that hung, which looked like a test). <code>/healthz</code> is documented as liveness only.</li>
+  <li><strong>Correlation:</strong> every call logs one line with its ids (never the echo text), so a ChatGPT answer can be matched with the local log.</li>
+  <li><strong>Docs:</strong> README quickstart for Linux/WSL/Windows, <code>docs/E2E-CHATGPT.md</code> (marked NOT YET E2E VALIDATED, screenshots S1–S7 to produce), <code>docs/FOR-MCP-TUNNEL-MANAGER.md</code> (contract, expected outputs, failure scenarios), architecture, decisions, security.</li>
+  <li><strong>Quality:</strong> 44 tests (unit in-process, integration over HTTP in a subprocess), ruff, mypy strict, dependencies locked with hashes, CI on Linux and Windows with a gitleaks scan, Dependabot.</li>
+</ul>
+
+<h2>Real use (transcript)</h2>
+<p>A fresh copy of the tree, installed exactly as the README says, then the server and the smoke test in two terminals:</p>
+<pre>$ .venv/bin/mcp-test-server
+mcp-test-server 0.1.0 serving MCP on http://127.0.0.1:8711/mcp
+liveness (not an MCP test): http://127.0.0.1:8711/healthz
+MCP smoke test: mcp-test-server smoke --port 8711
+
+$ .venv/bin/mcp-test-server smoke
+MCP smoke test against http://127.0.0.1:8711/mcp (correlation_id=smoke-e9f4c95370ac)
+[legacy] PASS tools/list  diagnostics, echo, ping, status
+[legacy] PASS ping  correlation_id=smoke-e9f4c95370ac call_id=cdc84378c82e4ed582a4e163b69b3ad7
+[legacy] PASS echo  'hello from mcp-test-server smoke'
+[legacy] PASS status  version=0.1.0 uptime=4.081s
+[legacy] PASS diagnostics  request_id=f1a96b5ae5f048219a975a3fc13e2cfe protocol=2025-11-25
+[modern] PASS tools/list  diagnostics, echo, ping, status
+[modern] PASS ping  correlation_id=smoke-e9f4c95370ac call_id=34e92f9355e64a6db8da45fc049d8f2c
+[modern] PASS echo  'hello from mcp-test-server smoke'
+[modern] PASS status  version=0.1.0 uptime=4.122s
+[modern] PASS diagnostics  request_id=c0a7d56146734506a739aaeca2bd468b protocol=2026-07-28
+RESULT ok
+
+$ .venv/bin/mcp-test-server          # a second copy on the same port
+mcp-test-server: 127.0.0.1:8711 is already in use. Pick another port with --port.   (exit 2)
+
+$ curl -i http://127.0.0.1:8711/mcp
+HTTP/1.1 405 Method Not Allowed
+allow: POST
+{"error":"GET is not an MCP test. Use: mcp-test-server smoke"}
+
+$ ss -ltn | grep 8711
+LISTEN 0 2048 127.0.0.1:8711 0.0.0.0:*
+
+server log:
+INFO mcp_test_server tool=ping call_id=cdc84378c82e4ed582a4e163b69b3ad7 correlation_id=smoke-e9f4c95370ac
+INFO mcp_test_server tool=echo length=32</pre>
+<p>No screenshot: this is a terminal program; the transcript above is the evidence.</p>
+
+<h2>Checks</h2>
+<table>
+  <tr><th>Command</th><th>Result</th><th>Notes</th></tr>
+  <tr><td><code>pytest</code></td><td>passed</td><td>44 passed (unit + integration), WSL2 Linux, Python 3.12.3</td></tr>
+  <tr><td><code>ruff format --check . &amp;&amp; ruff check .</code></td><td>passed</td><td>no findings</td></tr>
+  <tr><td><code>mypy --strict src</code></td><td>passed</td><td>no issues in 5 files</td></tr>
+  <tr><td>fresh install + <code>mcp-test-server smoke</code></td><td>passed</td><td>transcript above; also <code>scripts/run.sh smoke</code></td></tr>
+  <tr><td>Host / Origin / GET refusals</td><td>passed</td><td>421 / 403 / 405, by curl and by tests</td></tr>
+  <tr><td>secret and personal-data scan of the tree</td><td>passed</td><td>before the first commit; see the report</td></tr>
+  <tr><td>Windows (<code>scripts\run.ps1</code>)</td><td>not_run</td><td>covered only by the CI matrix</td></tr>
+  <tr><td>MCP Inspector</td><td>not_run</td><td>backlog</td></tr>
+  <tr><td>Tunnel → ChatGPT end to end</td><td>not_run</td><td>needs the owner's OpenAI account: NOT YET E2E VALIDATED</td></tr>
+</table>
+
+<h2>What is left</h2>
+<ul>
+  <li>The end-to-end run with the owner (docs/E2E-CHATGPT.md), then lift the banner.</li>
+  <li>Windows check on the owner's machine; MCP Inspector check.</li>
+  <li>CI result: see the report (seen or not verified).</li>
+</ul>
+
+<p class="nav">Mission: <code>loops/001-mission.md</code> · Report: <code>loops/001-report.json</code></p>
+</main>
+</body>
+</html>
