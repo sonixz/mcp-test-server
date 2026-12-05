@@ -1,6 +1,6 @@
 # Status
 
-*As of 2026-12-05, Loop 001 (waiting for the owner's review).*
+*As of 2026-12-05, Loop 001 and follow-up 001a (waiting for the owner's review).*
 
 | Area | State | Evidence |
 | --- | --- | --- |
@@ -10,4 +10,5 @@
 | Fresh install from README (hashed lock) | works on Linux/WSL | fresh copy, `pip install --require-hashes`, smoke `RESULT ok` |
 | Windows | tests pass in CI; `scripts\run.ps1` not run | CI run 47531179060 (windows-latest, py3.12/3.13) |
 | CI (GitHub Actions) | green on fd45324 | run 47531179060: Linux + Windows × py3.12/3.13, gitleaks |
+| Background run, How-to Step 1 | validated 2026-12-05 | `scripts/background.sh start 8711` → smoke `RESULT ok`; devlog/loop-001a.html |
 | Tunnel → ChatGPT | **NOT YET E2E VALIDATED** | needs the owner's OpenAI account; see docs/E2E-CHATGPT.md |

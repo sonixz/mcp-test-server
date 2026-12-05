@@ -1,0 +1,37 @@
+{
+  "schemaVersion": "loop0.report/1",
+  "projectId": "mcp-test-server",
+  "loopId": "loop-001a",
+  "summary": "Owner-authorised follow-up: the MCP Test Server was started as a supervised background process on 127.0.0.1:8711 (dedicated tmux server, session mcp-test-server-8711, PID and log in ~/.local/state/mcp-test-server, outside the repository), verified with the MCP smoke test (RESULT ok on both protocol eras), /healthz, a direct MCP ping, the listener owner and the process ancestry. New scripts/background.sh start|status|stop|log makes this reproducible; a false 'started' on an occupied port was found in testing and fixed. How-to Step 1 is validated; Steps 2-4 (tunnel -> ChatGPT) remain NOT YET E2E VALIDATED.",
+  "delivered": [
+    "scripts/background.sh start|status|stop|log [PORT]: tmux socket of its own, PID file that names the server itself, refuses duplicates, reports 'started' only when the listener belongs to its own PID.",
+    "Server running on 127.0.0.1:8711 under tmux session mcp-test-server-8711, parent chain server <- tmux server <- systemd (PID 1).",
+    "README background section, How-to Step 1 commands and evidence link, MCP Tunnel Manager contract row, STATUS row.",
+    "devlog/loop-001a.html with a sanitized transcript (PIDs and home path masked) and devlog/index.html card."
+  ],
+  "changedFiles": ["scripts/background.sh", "README.md", "docs/E2E-CHATGPT.md", "docs/FOR-MCP-TUNNEL-MANAGER.md", "STATUS.md", "devlog/index.html", "devlog/loop-001a.html", "loops/001a-report.json"],
+  "decisions": [
+    "Supervision by a dedicated tmux server (socket mcp-test-server) rather than a systemd user unit (assumed) — the owner allowed tmux and excluded unapproved persistent system services; a separate socket never touches Agent Manager's tmux sessions.",
+    "Runtime files in ${XDG_STATE_HOME:-~/.local/state}/mcp-test-server, mode 700 (assumed) — safe local location outside the public repository.",
+    "No auto-start at boot (assumed) — not requested; restart with scripts/background.sh start."
+  ],
+  "tests": [
+    {"command": "preflight: ss -ltnp 'sport = :8711' and process list", "result": "passed", "notes": "Port free, no instance running before start."},
+    {"command": "scripts/background.sh start/status/stop 18712 (test port)", "result": "passed", "notes": "Started, duplicate start answered 'already running', smoke --mode legacy RESULT ok, stop freed the port."},
+    {"command": "scripts/background.sh start 8711 while 8711 was occupied by another instance", "result": "passed", "notes": "After the fix: 'already in use by another program; not starting a duplicate', exit 2. Before the fix it printed a false 'started' (found and fixed in this loop)."},
+    {"command": "scripts/background.sh start 8711 && scripts/background.sh status 8711", "result": "passed", "notes": "Listener 127.0.0.1:8711, 'listener owner: this pid', healthz ok."},
+    {"command": "./scripts/run.sh smoke --correlation-id howto-2026-12-05-01", "result": "passed", "notes": "10 PASS lines, RESULT ok, exit 0; protocols 2025-11-25 and 2026-07-28."},
+    {"command": "MCP client ping with correlation_id howto-2026-12-05-ping, then status", "result": "passed", "notes": "pong true, same correlation id back, ready true (first, manually started instance)."},
+    {"command": "curl /healthz and GET /mcp", "result": "passed", "notes": "200 {\"status\":\"ok\"...} and 405."},
+    {"command": "ps ancestry of the server process", "result": "passed", "notes": "server <- tmux server (socket mcp-test-server) <- systemd (PID 1): independent of the agent's shell."},
+    {"command": "connection to the machine's non-loopback address on 8711", "result": "passed", "notes": "Refused."},
+    {"command": "ruff, mypy --strict, pytest", "result": "passed", "notes": "Re-run before commit: ruff format and check clean, mypy --strict no issues in 5 files, pytest 44 passed in 7.82s."},
+    {"command": "survival across reboot or wsl --shutdown", "result": "not_run", "notes": "Not designed to survive it; restart with scripts/background.sh start."}
+  ],
+  "blockers": ["How-to Steps 2-4 need the owner's OpenAI account, a tunnel and a restricted key."],
+  "remainingWork": ["How-to Steps 2-4 with the owner (NOT YET E2E VALIDATED).", "No Windows equivalent of background.sh (use scripts\\run.ps1 in its own window)."],
+  "recommendedNextSteps": ["Owner reviews Loop 001 and 001a.", "Loop 002: point tunnel-client or MCP Tunnel Manager at http://127.0.0.1:8711/mcp when the owner creates the OpenAI credentials."],
+  "reportedAt": "2026-12-05",
+  "submittedBy": "Claude Code (Claude Opus 5.5), session MCP Test Server - Loop 001 Bootstrap",
+  "cost": {"durationSeconds": null, "inputTokens": null, "outputTokens": null, "usd": null}
+}

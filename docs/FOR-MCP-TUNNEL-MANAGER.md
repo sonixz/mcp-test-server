@@ -17,7 +17,8 @@ nothing here imports MCP Tunnel Manager, and nothing should be copied back witho
 | Foreign `Host` / `Origin` | `421` / `403` |
 | Tools | `ping`, `echo`, `status`, `diagnostics`; all `readOnlyHint: true`, `openWorldHint: false` |
 | Exit codes | `0` stopped normally; `2` port already in use |
-| Smoke | `mcp-test-server smoke [--port N] [--mode both|legacy|modern] [--correlation-id ID]` → exit `0` and last line `RESULT ok` |
+| Background | `scripts/background.sh start\|status\|stop [PORT]` (tmux socket `mcp-test-server`, session `mcp-test-server-PORT`, PID/log in `~/.local/state/mcp-test-server/`) |
+| Smoke | `mcp-test-server smoke [--port N] [--mode both\|legacy\|modern] [--correlation-id ID]` → exit `0` and last line `RESULT ok` |
 
 ## Expected tool outputs (structured content)
 

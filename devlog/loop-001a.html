@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loop 001a — First How-to evidence: the server runs in the background · MCP Test Server</title>
+<style>
+:root{--bg:#f7f7f5;--fg:#202421;--muted:#5c645c;--accent:#3a6253;--card:#fff;--line:#dfe3dc}
+@media(prefers-color-scheme:dark){:root{--bg:#151816;--fg:#e8ebe7;--muted:#a3aba3;--accent:#8fc2a8;--card:#1d211e;--line:#2d332e}}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+main{max-width:860px;margin:0 auto;padding:36px 16px 80px}
+h1{font-size:30px;margin:0 0 4px;letter-spacing:-.03em}h2{font-size:20px;margin:36px 0 10px;border-bottom:1px solid var(--line);padding-bottom:6px}
+p.lead{color:var(--muted);margin-top:0}a{color:var(--accent)}blockquote{margin:12px 0;padding:8px 14px;border-left:3px solid var(--accent);background:var(--card)}
+code{font-family:ui-monospace,Menlo,monospace;font-size:14px;background:var(--card);border:1px solid var(--line);border-radius:4px;padding:0 4px}
+pre{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px;overflow-x:auto;font:13px/1.5 ui-monospace,Menlo,monospace}
+table{border-collapse:collapse;width:100%;font-size:14px}td,th{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+.nav{font-size:14px;color:var(--muted)}.warn{border-left-color:#b5762a}
+</style>
+</head>
+</head>
+<body>
+<main>
+<p class="nav"><a href="index.html">← Devlog</a> · MCP Test Server · follow-up of <a href="loop-001.html">Loop 001</a></p>
+<h1>Loop 001a — First How-to evidence: the server runs in the background</h1>
+<p class="lead">2026-12-05 · The test server runs on 127.0.0.1:8711 under its own tmux, survives its terminal, and passes the MCP smoke test: Step 1 of the How-to validated.</p>
+
+<h2>Why</h2>
+<blockquote>OWNER AUTHORIZES ACTION NOW: start the MCP Test Server locally on the host where your repo is located. […] If free, start YOUR OWN mini MCP Test Server bound strictly 127.0.0.1:8711 as a durable supervised process in the local host context (tmux/service with clear session name and PID record in safe local runtime location not committed; no reliance on interactive Claude shell survival). […] Owner wants us to capture this as first reproducible How-to validation evidence, sanitize logs/screenshots. This mandate explicitly allows launching only this test server.</blockquote>
+
+<h2>What changed</h2>
+<ul>
+  <li><strong><code>scripts/background.sh start|status|stop|log [PORT]</code></strong>: runs the server under a tmux server of its own (socket <code>mcp-test-server</code>, session <code>mcp-test-server-8711</code>), so it never touches other tmux sessions. PID and log go to <code>~/.local/state/mcp-test-server/</code>, outside the repository. <code>exec</code> keeps one PID from the launcher to the server, so the PID file names the server itself.</li>
+  <li><strong>No duplicates:</strong> <code>start</code> refuses (exit 2) when the port already has a listener, and only reports "started" when the listener belongs to <em>its own</em> PID. A first version announced a false "started" because <code>/healthz</code> was answered by another instance already on the port; caught in testing and fixed before commit.</li>
+  <li>README, How-to Step 1, the MCP Tunnel Manager contract and STATUS now point to the background commands.</li>
+</ul>
+
+<h2>Evidence (transcript, sanitized: PIDs as &lt;pid&gt;, home as ~)</h2>
+<pre>$ ss -ltn 'sport = :8711'                      # preflight: free, no instance running
+State Recv-Q Send-Q Local Address:Port Peer Address:Port
+
+$ scripts/background.sh start 8711
+started: http://127.0.0.1:8711/mcp (tmux session mcp-test-server-8711, pid &lt;pid&gt;)
+log: ~/.local/state/mcp-test-server/server-8711.log
+
+$ scripts/background.sh status 8711
+tmux session: mcp-test-server-8711 (socket mcp-test-server)
+pid &lt;pid&gt;       00:04 .venv/bin/python .venv/bin/mcp-test-server serve --port 8711
+listener: LISTEN 0      2048       127.0.0.1:8711      0.0.0.0:*
+listener owner: this pid
+healthz: {"status":"ok","server":"mcp-test-server","version":"0.1.0"}
+MCP check: scripts/run.sh smoke --port 8711
+
+$ ./scripts/run.sh smoke --correlation-id howto-2026-12-05-01
+MCP smoke test against http://127.0.0.1:8711/mcp (correlation_id=howto-2026-12-05-01)
+[legacy] PASS tools/list  diagnostics, echo, ping, status
+[legacy] PASS ping  correlation_id=howto-2026-12-05-01 call_id=68156054859246149b080b2037909231
+[legacy] PASS echo  'hello from mcp-test-server smoke'
+[legacy] PASS status  version=0.1.0 uptime=4.31s
+[legacy] PASS diagnostics  request_id=2f53790783214a3aa7161933aac29f79 protocol=2025-11-25
+[modern] PASS tools/list  diagnostics, echo, ping, status
+[modern] PASS ping  correlation_id=howto-2026-12-05-01 call_id=c38117f831b44307862e4c3fc889d5c1
+[modern] PASS echo  'hello from mcp-test-server smoke'
+[modern] PASS status  version=0.1.0 uptime=4.348s
+[modern] PASS diagnostics  request_id=d6a965d26d674bb69fb052b8e035a45c protocol=2026-07-28
+RESULT ok
+
+$ curl -s http://127.0.0.1:8711/healthz          # liveness only
+{"status":"ok","server":"mcp-test-server","version":"0.1.0"}
+$ curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8711/mcp   # not an MCP test
+405
+
+process ancestry: mcp-test-server &lt;- tmux: server (socket mcp-test-server) &lt;- systemd (PID 1)
+non-loopback address of the machine, port 8711: connection refused
+
+$ scripts/background.sh start 8711               # while the port is taken by another instance
+127.0.0.1:8711 is already in use by another program; not starting a duplicate.   (exit 2)</pre>
+<p>No screenshot: a terminal program; the transcript is the evidence. The correlation id <code>howto-2026-12-05-01</code> appears in the server log on the same two ping lines.</p>
+
+<h2>Checks</h2>
+<table>
+  <tr><th>Check</th><th>Result</th><th>Notes</th></tr>
+  <tr><td>Preflight: port 8711 free, no instance</td><td>passed</td><td><code>ss</code>, process list</td></tr>
+  <tr><td><code>scripts/background.sh start/status/stop</code> on test port 18712</td><td>passed</td><td>start, duplicate start = "already running", smoke <code>RESULT ok</code>, stop frees the port</td></tr>
+  <tr><td>Refuse duplicate on an occupied port</td><td>passed</td><td>after the fix; exit 2</td></tr>
+  <tr><td><code>./scripts/run.sh smoke</code> on 8711</td><td>passed</td><td>10 PASS, <code>RESULT ok</code></td></tr>
+  <tr><td>Process independent of the agent's shell</td><td>passed</td><td>parent is the dedicated tmux server, itself under PID 1</td></tr>
+  <tr><td>Listener on 127.0.0.1 only</td><td>passed</td><td><code>ss</code> + refused on the non-loopback address</td></tr>
+  <tr><td>Other tunnels and services</td><td>untouched</td><td>no firewall, no tunnel, no credentials, no system service</td></tr>
+  <tr><td>Survives reboot / <code>wsl --shutdown</code></td><td>not_run</td><td>by design it does not; restart with <code>scripts/background.sh start</code></td></tr>
+</table>
+
+<h2>What is left</h2>
+<ul>
+  <li>How-to Steps 2–4 (tunnel → ChatGPT): NOT YET E2E VALIDATED, need the owner's OpenAI account.</li>
+  <li>A Windows equivalent of <code>background.sh</code> was not written; on Windows run <code>scripts\run.ps1</code> in its own window.</li>
+</ul>
+
+<p class="nav">Mission: <code>loops/001-mission.md</code> · Report: <code>loops/001-report.json</code></p>
+</main>
+</body>
+</html>

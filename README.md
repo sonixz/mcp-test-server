@@ -53,6 +53,18 @@ MCP smoke test: mcp-test-server smoke --port 8711
 **Port:** `--port N` or `MCP_TEST_SERVER_PORT=N` (default `8711`). If the port is taken, it says so
 and exits with code 2. **Host:** fixed to `127.0.0.1`; there is no option to change it.
 
+**Keep it running in the background (Linux / WSL, needs tmux):**
+
+```sh
+scripts/background.sh start        # 127.0.0.1:8711, survives the terminal that started it
+scripts/background.sh status       # pid, uptime, listener owner, /healthz
+scripts/background.sh stop
+```
+
+It uses a tmux server of its own (socket `mcp-test-server`, session `mcp-test-server-8711`) and
+keeps its PID and log in `~/.local/state/mcp-test-server/`, outside the repository. It refuses to
+start a duplicate when the port is already taken. It does not survive a reboot or `wsl --shutdown`.
+
 **WSL and Windows are two sides.** Run the server and whatever connects to it (the smoke test, a
 tunnel client) on the same side. Windows can usually reach a WSL `127.0.0.1` port, but do not
 build a test on that.

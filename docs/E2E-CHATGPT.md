@@ -1,6 +1,7 @@
 # End to end: MCP Tunnel Manager → OpenAI tunnel → ChatGPT
 
-> **NOT YET E2E VALIDATED.** As of 2026-12-05 only Step 1 has been run. Steps 2 to 4 need the
+> **NOT YET E2E VALIDATED.** As of 2026-12-05 only Step 1 has been run (evidence:
+> [devlog/loop-001a.html](../devlog/loop-001a.html)). Steps 2 to 4 need the
 > owner's OpenAI account and keys and a real test. Facts about OpenAI's tunnel client are quoted
 > from the MCP Tunnel Manager project's research notes and OpenAI's public documentation, and are
 > marked as such; nothing here invents an OpenAI screen, URL, field name or token. When OpenAI's
@@ -19,9 +20,10 @@ the thread that ties the screenshots together.
 ## Step 1 — Local server (validated)
 
 ```sh
-.venv/bin/mcp-test-server --port 8711 2>&1 | tee mcp-test-server.log
-# second terminal
-.venv/bin/mcp-test-server smoke --port 8711 --correlation-id e2e-2026-12-05-01
+scripts/background.sh start 8711          # or, in the foreground: .venv/bin/mcp-test-server --port 8711
+scripts/background.sh status 8711
+scripts/run.sh smoke --port 8711 --correlation-id e2e-2026-12-05-01
+grep e2e-2026-12-05-01 ~/.local/state/mcp-test-server/server-8711.log
 ```
 
 Expect: `RESULT ok`, ten `PASS` lines, and in the server log
@@ -104,5 +106,5 @@ then may the banner above change from NOT YET E2E VALIDATED.
 
 ## Stop and clean up
 
-Stop this server with Ctrl-C. Stop only the tunnel client you started for this test. Removing the
+Stop this server with `scripts/background.sh stop 8711` (or Ctrl-C in the foreground). Stop only the tunnel client you started for this test. Removing the
 tunnel or its ChatGPT connection is done where you created them.
