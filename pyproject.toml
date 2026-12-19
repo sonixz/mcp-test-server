@@ -20,7 +20,7 @@ classifiers = [
 dependencies = ["mcp==2.3.0", "uvicorn==0.55.0", "anyio==4.16.0"]
 
 [project.optional-dependencies]
-dev = ["pytest==9.2.0", "pytest-asyncio==1.5.0", "ruff==0.17.6", "mypy==2.4.1"]
+dev = ["pytest==9.2.0", "pytest-asyncio==1.5.0", "ruff==0.17.7", "mypy==2.4.1"]
 
 [project.scripts]
 mcp-test-server = "mcp_test_server.cli:main"
